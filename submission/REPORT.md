@@ -104,20 +104,20 @@ Mỗi ô ghi **fill / recall / p99 (ms)**. `foreign_rows` bằng 0 ở cả 21 d
 
 ## Phần D: cuộc đua giờ cao điểm
 
-**Cấu hình đã chọn để đua** `qd-int8`, build mặc định, `ef=64`, mã `2A202603726`. Lượt chính thức đang chờ `cog-demo` kết thúc hoặc được phép dừng. Lab yêu cầu tắt container ngoài lab trước khi đo. Số dưới đây là **lượt dượt** với tải tương ứng của bài đua, chưa có dòng leaderboard.
+**Lượt chính thức số 1** dùng `qd-int8`, build mặc định, `ef=64`, mã `2A202603726`. Lượt bắt đầu lúc 17:10:45 và có dòng leaderboard lúc 17:12:01 ngày 07/12/2026. Docker chỉ chạy hai container lab trong lúc đo.
 
-| Chỉ số dượt             |       Số đo | Kết quả kiểm ngưỡng                         |
-| ----------------------- | ----------: | ------------------------------------------- |
-| Thông lượng             | 1.049,9 QPS | Thông lượng quan sát                        |
-| Recall@10 trên tập sống |      0,9539 | Đạt                                         |
-| p99 truy vấn            |    33,08 ms | Trượt                                       |
-| Insert lag p99          |     1,432 s | Đạt                                         |
-| Ghost hit               |           0 | Đạt                                         |
-| Lỗi                     |          16 | Trượt, client sẵn sàng muộn                 |
-| Tỷ lệ ghi kịp           |      99,58% | Đạt, lấy min giữa insert và số khách đã xoá |
-| Erasure lag p99         |     1,218 s | Chỉ số báo cáo                              |
+| Chỉ số lượt chính thức | Số đo | Kết quả kiểm ngưỡng |
+| --- | ---: | --- |
+| Thông lượng | 1.166,2 QPS | Thông lượng quan sát |
+| Recall@10 trên tập sống | 0,9512 | Đạt |
+| p99 truy vấn | 36,96 ms | Trượt |
+| Insert lag p99 | 1,362 s | Đạt |
+| Ghost hit | 0 | Đạt |
+| Lỗi | 16 | Trượt, mẫu log ghi nhận client sẵn sàng muộn |
+| Tỷ lệ ghi kịp | 99,6% | Đạt, lấy min giữa 2.995/3.000 insert và 239/240 lượt xoá theo khách |
+| Erasure lag p99 | 1,327 s | Chỉ số báo cáo |
 
-[churn-qd-int8-20261207-162554.json](../results/churn-qd-int8-20261207-162554.json)
+Lượt đạt **4/6 điều kiện**, ghi `slo_met=False` và `score=0`. Kết quả phản ánh lượt chạy trên máy đo. Giảng viên sẽ chạy lại đúng cấu hình trong `race-config.json`. [Leaderboard](../results/leaderboard.csv) · [Nhật ký lượt đua](../results/race-attempts.csv) · [JSON lượt chính thức](../results/race-2A202603726-qd-int8-20261207-171201.json)
 
 1. Exact ở A2 có p99 **29,527 ms**, nên ứng viên giờ cao điểm cần giảm chi phí truy vấn so với quét toàn tập. [fraud.csv, `index=none`](../results/fraud.csv)
 2. Ở A3, tăng từ 8 lên 16 client đưa p99 **18,93 → 39,31 ms** trên HNSW. Vì vậy đánh giá lựa chọn bằng tải 16 client có ghi/xoá. [ramp.csv](../results/ramp.csv)
@@ -127,11 +127,11 @@ Mỗi ô ghi **fill / recall / p99 (ms)**. `foreign_rows` bằng 0 ở cả 21 d
 
 ## Phần E: memo kiến trúc cho hội đồng rủi ro
 
-Đề xuất Qdrant tách riêng ở chế độ chạy song song để đánh giá. Luồng phê duyệt hiện tại tiếp tục quyết định. Lượt dượt đạt **1.049,9 QPS**, recall **0,9539**, p99 **33,08 ms** và **16 lỗi**, nên chưa đủ căn cứ đưa vào đường phê duyệt. Phép đo chi nhánh 18 có fill **1,00**. Catch@1% **0,8915** là baseline exact PaySim. Ứng viên Qdrant còn cần phép đo catch trên cùng cách chia thời gian. [Lượt dượt](../results/churn-qd-int8-20261207-162554.json) · [Branch](../results/branch.csv) · [PaySim](../results/fraud.csv)
+Đề xuất Qdrant tách riêng ở chế độ chạy song song để đánh giá. Luồng phê duyệt hiện tại tiếp tục quyết định. Lượt chính thức đạt **1.166,2 QPS**, recall **0,9512**, p99 **36,96 ms** và **16 lỗi**, nên chưa đủ căn cứ đưa vào đường phê duyệt. Phép đo chi nhánh 18 có fill **1,00**. Catch@1% **0,8915** là baseline exact PaySim. Ứng viên Qdrant còn cần phép đo catch trên cùng cách chia thời gian. [Race](../results/race-2A202603726-qd-int8-20261207-171201.json) · [Branch](../results/branch.csv) · [PaySim](../results/fraud.csv)
 
 Gateway gắn chi nhánh theo danh tính đã xác thực và từ chối yêu cầu thiếu ngữ cảnh. Bốn nhóm lỗi trong C4 cho thấy phải thử pool, view, hàm và role đặc quyền. Cần kiểm thêm đường quản trị và khôi phục snapshot. [Kiểm thử cô lập](../results/leak-20261207-160628.json)
 
-Thiết kế coi vector liên kết lại được qua lineage là dữ liệu cần bảo vệ như nguồn giao dịch nhạy cảm. Khi có yêu cầu hợp lệ, tra `customer_id → point_id`, chặn nạp lại, xoá ở cả index đang phục vụ và bản dự phòng. Erasure p99 dượt **1,218 s** chỉ đo thao tác trong lab. Mốc **20 ngày** thuộc quy trình xử lý yêu cầu. VACUUM và optimizer thu hồi dữ liệu ở tầng lưu trữ. Xoá an toàn còn cần kiểm snapshot, bản sao và đường khôi phục. Nếu pháp chế xác nhận căn cứ lưu giữ, cách ly phần bắt buộc giữ khỏi index phục vụ và thông báo theo quy định. [Luật 91/2025, Điều 2, Điều 4 khoản 1 điểm d, Điều 14 và 19](https://congbao.chinhphu.vn/van-ban/luat-so-91-2025-qh15-45578/57730.htm) · [NĐ 356/2025, Điều 4 và Điều 5 khoản 4](https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-356-2025-nd-cp-468371.htm) · [Lượt dượt](../results/churn-qd-int8-20261207-162554.json)
+Thiết kế coi vector liên kết lại được qua lineage là dữ liệu cần bảo vệ như nguồn giao dịch nhạy cảm. Khi có yêu cầu hợp lệ, tra `customer_id → point_id`, chặn nạp lại, xoá ở cả index đang phục vụ và bản dự phòng. Erasure p99 **1,327 s** của lượt chính thức chỉ đo thao tác trong lab. Mốc **20 ngày** thuộc quy trình xử lý yêu cầu. VACUUM và optimizer thu hồi dữ liệu ở tầng lưu trữ. Xoá an toàn còn cần kiểm snapshot, bản sao và đường khôi phục. Nếu pháp chế xác nhận căn cứ lưu giữ, cách ly phần bắt buộc giữ khỏi index phục vụ và thông báo theo quy định. [Luật 91/2025, Điều 2, Điều 4 khoản 1 điểm d, Điều 14 và 19](https://congbao.chinhphu.vn/van-ban/luat-so-91-2025-qh15-45578/57730.htm) · [NĐ 356/2025, Điều 4 và Điều 5 khoản 4](https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-356-2025-nd-cp-468371.htm) · [Race](../results/race-2A202603726-qd-int8-20261207-171201.json)
 
 Dùng kiểm soát tương ứng cấp 3 làm giả định thiết kế nếu đây là dịch vụ khách hàng 24/7. Ngân hàng xác nhận cấp độ theo Điều 5 và phân loại theo Điều 4. Đề xuất mã hoá khi lưu, sao lưu tự động, diễn tập khôi phục, log tập trung và tài khoản dịch vụ riêng có người chịu trách nhiệm. Qdrant cần quy trình vận hành và khôi phục riêng. [TT 09/2020, Điều 4, 5, 8, 22, 26 và 28](https://congbao.chinhphu.vn/van-ban/thong-tu-so-09-2020-tt-nhnn-32321/33063.htm)
 
@@ -139,4 +139,4 @@ Nếu catch giảm sau triển khai, tắt cờ dùng tín hiệu vector và qua
 
 ## Ghi chú dùng AI
 
-Dùng OpenAI Codex để chuẩn bị môi trường, đối chiếu CSV/JSON.
+Dùng OpenAI Codex để chuẩn bị môi trường, chạy lab, đối chiếu CSV/JSON và hỗ trợ soạn lập luận A–E. Các số đo được kiểm lại theo dòng CSV hoặc trường JSON tương ứng, gồm cả kết quả lượt race chính thức ở Phần D.
